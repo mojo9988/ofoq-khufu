@@ -63,7 +63,7 @@ body:has(#pap.draw:not([hidden])) #run{display:none}@media(min-width:900px){body
 @media(orientation:portrait){.touch #nums{max-width:118px}.touch:has(#nums:not([hidden])) #hint{bottom:calc(var(--b) + 190px)}.touch #feed{top:calc(var(--t) + 226px)}.touch:has(#pap.draw:not([hidden])) #feed{display:none}}
 @media(max-height:480px) and (orientation:landscape){.touch #nums{left:calc(var(--l) + 146px);max-width:calc(100vw - 420px)}.touch:has(#nums:not([hidden])) #hint{bottom:calc(var(--b) + 78px);left:calc(var(--l) + 146px);transform:none;max-width:calc(100vw - 420px)}.touch #pap.draw:not([hidden]){display:grid;grid-template-columns:min(62vh,300px) 124px;gap:8px;width:auto;align-items:start}.touch #pap.draw #ptools{margin:0;flex-direction:column;gap:6px}.touch #pap.draw #pbig{grid-column:2;margin:0}.touch #pap.draw #sheet{grid-row:1/3}.touch #pap.draw button{white-space:normal;min-height:40px;width:100%;flex:none}.touch:has(#pap.draw:not([hidden])) :is(#hint,#joy,#acts,#info){display:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","./js/game.js":"./js/game.js?v=11","./js/hints.js":"./js/hints.js?v=11","./js/kit.js":"./js/kit.js?v=11","./js/net.js":"./js/net.js?v=11","./js/paper.js":"./js/paper.js?v=11","./js/people.js":"./js/people.js?v=11","./js/play.js":"./js/play.js?v=11","./js/relay.js":"./js/relay.js?v=11","./js/shape.js":"./js/shape.js?v=11","./js/sim.js":"./js/sim.js?v=11","./js/things.js":"./js/things.js?v=11","./js/top.js":"./js/top.js?v=11","./js/ui.js":"./js/ui.js?v=11","./js/world.js":"./js/world.js?v=11"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","./js/game.js":"./js/game.js?v=12","./js/hints.js":"./js/hints.js?v=12","./js/kit.js":"./js/kit.js?v=12","./js/net.js":"./js/net.js?v=12","./js/paper.js":"./js/paper.js?v=12","./js/people.js":"./js/people.js?v=12","./js/play.js":"./js/play.js?v=12","./js/relay.js":"./js/relay.js?v=12","./js/shape.js":"./js/shape.js?v=12","./js/sim.js":"./js/sim.js?v=12","./js/things.js":"./js/things.js?v=12","./js/top.js":"./js/top.js?v=12","./js/ui.js":"./js/ui.js?v=12","./js/world.js":"./js/world.js?v=12"}}</script>
 </head><body class="menu">
 <canvas id="c" aria-label="موقع بناء الهرم وقت الغروب"></canvas>
 <div id="menu"><h1>أفق خوفو</h1><p id="lead"></p><div id="roles">
@@ -75,5 +75,5 @@ body:has(#pap.draw:not([hidden])) #run{display:none}@media(min-width:900px){body
 <div id="load">بنجهّز الموقع…</div>
 <script>addEventListener('error',e=>{const l=document.getElementById('load');if(l)l.textContent='اللعبة ما اشتغلتش على المتصفح ده: '+(e.message||'مشكلة في التحميل')})</script>
 <script>if(matchMedia('(hover:none)').matches||/[?&]touch/.test(location.search))document.documentElement.classList.add('touch')</script>
-<script type="module" src="js/main.js?v=11"></script>
+<script type="module" src="js/main.js?v=12"></script>
 </body></html>
