@@ -86,16 +86,27 @@ function terrain(scene, lo) {
 }
 
 /* ---------- النيل ---------- */
+// نفس الموجة في الشيدر وفي حركة المركب
+export const wave = (x, z, t) => .30 * Math.sin(z * .16 + x * .05 - t * 1.25) + .20 * Math.sin(z * .27 - x * .19 + t * 1.6) + .12 * Math.sin(x * .42 + z * .11 - t * 2.1);
 function nile(scene) {
-  const g = new THREE.PlaneGeometry(RIVER1 - RIVER0 + 24, 2600, 22, 420).toNonIndexed(); g.rotateX(-Math.PI / 2); g.translate((RIVER0 + RIVER1) / 2, WATER, 0);
+  const g = new THREE.PlaneGeometry(RIVER1 - RIVER0 + 24, 1500, 34, 420); g.rotateX(-Math.PI / 2); g.translate((RIVER0 + RIVER1) / 2, WATER, 60);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, sd: { value: SUN }, deep: { value: col('#0c6f7e') }, shal: { value: col('#35b7a6') }, sk: { value: col('#ffd9ad') }, bar: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 9999, 1, 1)) } }]),
-    vertexShader: `uniform float uT;varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec3 p=position;float a=fract(sin(dot(floor(position.xz*10.),vec2(12.98,78.23)))*43758.5)*6.28;
-      p.y+=.20*sin(uT*1.25+a)+.12*sin(uT*.8+p.z*.13+p.x*.21);p.x+=.7*sin(a*3.);p.z+=1.4*cos(a*5.);vW=p;vec4 mvPosition=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
-    fragmentShader: `uniform vec3 sd,deep,shal,sk;uniform vec4 bar[10];varying vec3 vW;\n#include <fog_pars_fragment>\nvoid main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(n.y<0.)n=-n;vec3 v=normalize(cameraPosition-vW);
-      float f=pow(1.-max(dot(n,v),0.),3.);float e=min(vW.x-${RIVER0}.,${RIVER1}.-vW.x);vec3 c=mix(shal,deep,smoothstep(0.,26.,e));float bd=9.;for(int i=0;i<10;i++)bd=min(bd,length((vW.xz-bar[i].xy)/bar[i].zw));c=mix(c,vec3(.93,.74,.42),smoothstep(1.02,.45,bd)*.9);c*=.62+.75*max(dot(n,sd),0.);
-      c=mix(c,sk,f*.62);c+=vec3(1.,.8,.5)*pow(max(dot(n,normalize(sd+v)),0.),90.)*2.2;c=mix(c,vec3(.93,.9,.74),smoothstep(3.2,.4,e+sin(vW.z*.6)*.8)*.45);gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
-  })); m.material.uniforms.uT = time; scene.userData.bars = m.material.uniforms.bar.value; m.frustumCulled = false; scene.add(m);
+    fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, sd: { value: SUN }, wd: { value: new THREE.Vector2(0, 1) }, deep: { value: col('#075b70') }, shal: { value: col('#2fae9f') }, sk: { value: col('#ffd2a0') }, bar: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 9999, 1, 1)) }, wk: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 9999, 0, 0)) } }]),
+    vertexShader: `uniform float uT;varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec3 p=position;p.y+=.30*sin(p.z*.16+p.x*.05-uT*1.25)+.20*sin(p.z*.27-p.x*.19+uT*1.6)+.12*sin(p.x*.42+p.z*.11-uT*2.1);vW=p;vec4 mvPosition=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
+    fragmentShader: `uniform float uT;uniform vec3 sd,deep,shal,sk;uniform vec2 wd;uniform vec4 bar[10],wk[3];varying vec3 vW;\n#include <fog_pars_fragment>
+      float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+      float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+      void main(){vec3 vv=cameraPosition-vW;float ds=length(vv);vec3 v=vv/ds;vec2 q=vW.xz;float t=uT;
+      vec2 a=vec2(.05,.16)*.30*cos(q.y*.16+q.x*.05-t*1.25)+vec2(-.19,.27)*.20*cos(q.y*.27-q.x*.19+t*1.6)+vec2(.42,.11)*.12*cos(q.x*.42+q.y*.11-t*2.1);
+      vec2 w=vec2(dot(q,vec2(wd.y,-wd.x)),dot(q,wd));float nr=exp(-ds*.018),e0=.12;vec2 r1=vec2(w.x*.45,w.y*1.05-t*1.7),r2=vec2(w.x*.95+3.,w.y*1.9-t*2.6);
+      float n0=ns(r1)+.5*ns(r2),nx=ns(r1+vec2(e0,0.))+.5*ns(r2+vec2(e0*2.,0.)),ny=ns(r1+vec2(0.,e0))+.5*ns(r2+vec2(0.,e0*2.));vec2 rp=vec2(nx-n0,ny-n0)/e0*(.05+.17*nr);a+=vec2(rp.x*wd.y+rp.y*wd.x,-rp.x*wd.x+rp.y*wd.y);
+      vec3 n=normalize(vec3(-a.x,1.,-a.y));float f=pow(1.-max(dot(n,v),0.),4.);float e=min(q.x-${RIVER0}.,${RIVER1}.-q.x);
+      vec3 c=mix(shal,deep,smoothstep(0.,24.,e));float bd=9.;for(int i=0;i<10;i++)bd=min(bd,length((q-bar[i].xy)/bar[i].zw));float sb=smoothstep(1.05,.42,bd);c=mix(c,vec3(.93,.74,.42),sb*.9);c*=.66+.5*max(dot(n,sd),0.)+.22*n0*.66;
+      c=mix(c,sk,clamp(f*.78,0.,.8));vec3 hv=normalize(sd+v);float sp=max(dot(n,hv),0.);c+=vec3(1.,.78,.46)*(pow(sp,140.)*2.6+pow(sp,24.)*.22);
+      float fm=smoothstep(3.4,.3,e+sin(q.y*.6+t*.6)*.8+n0)*.5;fm=max(fm,smoothstep(.12,.0,abs(bd-1.-.05*sin(t+q.y*.3)))*.22*n0);
+      for(int i=0;i<3;i++){float s=abs(wk[i].w);if(s<.6)continue;vec2 d=q-wk[i].xy;float sn=sin(wk[i].z),cs=cos(wk[i].z),lz=-(d.x*sn+d.y*cs)*sign(wk[i].w),lx=d.x*cs-d.y*sn;float bk=lz+7.;if(bk<-1.||bk>75.)continue;float k=clamp(s/16.,0.,1.),ph=1.-clamp(bk/(12.+52.*k),0.,1.),wdg=1.7+max(bk,0.)*.24,ln=smoothstep(.9+bk*.035,0.,abs(abs(lx)-wdg)),md=smoothstep(2.2+bk*.05,.3,abs(lx))*step(7.,bk+3.);float nz=ns(q*1.7+vec2(0.,t*.4));fm=max(fm,(ln*.72+md*.5)*ph*k*smoothstep(.22,.72,nz+ph*.28));}
+      c=mix(c,vec3(.97,.96,.88),clamp(fm,0.,.92));gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`
+  })); m.material.uniforms.uT = time; scene.userData.bars = m.material.uniforms.bar.value; scene.userData.wake = m.material.uniforms.wk.value; scene.userData.wd = m.material.uniforms.wd.value; m.frustumCulled = false; scene.add(m);
 }
 
 /* ---------- الهرم ---------- */

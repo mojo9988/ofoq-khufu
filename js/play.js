@@ -82,11 +82,11 @@ export class Play {
   fwd(d = 3.4) { const a = this.P.r; return { x: this.P.x + Math.sin(a) * d, z: this.P.z + Math.cos(a) * d }; }
   /* ---------- الكاميرا ---------- */
   camera(cam, dt, asp, k = 1) {
-    const P = this.P, d0 = (this.drive ? this.drive.cam || 12 : this.dist) * (asp < .8 ? 1.22 : 1), fy = P.y + (this.drive ? 2.1 : 1.75), sp = Math.sin(this.pitch), cp = Math.cos(this.pitch); let d = d0; const dx = -Math.sin(this.yaw) * cp, dz = -Math.cos(this.yaw) * cp;
+    const P = this.P, d0 = (this.drive ? this.drive.cam || 12 : this.dist) * (asp < .8 ? 1.22 : 1), fy = P.y + (this.drive ? 2.1 : 1.75), sp = Math.sin(this.pitch + (this.drive?.dp || 0)), cp = Math.cos(this.pitch + (this.drive?.dp || 0)); let d = d0; const dx = -Math.sin(this.yaw) * cp, dz = -Math.cos(this.yaw) * cp;
     for (let q = 1.5; q < d0; q += .3) { const x = P.x + dx * q, z = P.z + dz * q, y = fy + sp * q; let hit = false; for (const s of this.area === this.high ? this.solids : W.SOLID.concat(this.solids)) if (s.hx && (s.h || 1) > 2.5 && y < this.y(s.x, s.z) + s.h && Math.abs(x - s.x) < s.hx + .3 && Math.abs(z - s.z) < s.hz + .3) { hit = true; break; } if (hit) { d = Math.max(1.6, q - .5); break; } }
     // تقرب بنعومة، وماتبعدش تاني غير لما السكة تفضى شوية، عشان ماتتهزش عند حرف حيطة
     if (this.cd === undefined || k >= 1) this.cd = d; else if (d < this.cd - .02) { this.cd += (d - this.cd) * (1 - Math.exp(-dt * 11)); this.ct = .45; } else if ((this.ct = (this.ct || 0) - dt) < 0) this.cd += (d - this.cd) * (1 - Math.exp(-dt * 3)); if (Math.hypot(P.x - this.fx, P.z - this.fz) > 14) k = 1; const q = k >= 1 ? 1 : 1 - Math.exp(-dt * 16); this.fx = this.fx === undefined || k >= 1 ? P.x : this.fx + (P.x - this.fx) * q; this.fz = this.fz === undefined || k >= 1 ? P.z : this.fz + (P.z - this.fz) * q; this.fy = this.fy === undefined || k >= 1 ? fy : this.fy + (fy - this.fy) * q;
-    const x = this.fx + dx * this.cd, z = this.fz + dz * this.cd; cam.position.set(x, Math.max(this.fy + sp * this.cd, this.y(x, z) + .5, x > 156 ? W.WATER + 1.5 : -9), z); cam.lookAt(this.fx, this.fy, this.fz); if (cam.fov !== (asp < .8 ? 68 : 56)) { cam.fov = asp < .8 ? 68 : 56; cam.updateProjectionMatrix(); }
+    const x = this.fx + dx * this.cd, z = this.fz + dz * this.cd; cam.position.set(x, Math.max(this.fy + sp * this.cd, (this.hy ? this.hy(x, z) : this.y(x, z)) + .5, x > 156 ? W.WATER + 1.5 : -9), z); cam.lookAt(this.fx, this.fy, this.fz); const F = (asp < .8 ? 68 : 56) + (this.drive?.fov || 0); this.fv = this.fv === undefined || k >= 1 ? F : this.fv + (F - this.fv) * (1 - Math.exp(-dt * 3)); if (Math.abs(cam.fov - this.fv) > .02) { cam.fov = this.fv; cam.updateProjectionMatrix(); }
   }
 }
 

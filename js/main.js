@@ -12,7 +12,7 @@ import { Top } from './top.js';
 import { N } from './play.js';
 import { Game } from './game.js';
 import * as X from './sim.js';
-import { paper, hints, info, tags, tasks } from './hints.js';
+import { paper, hints, info, tags, tasks, guide, king } from './hints.js';
 import { ui } from './ui.js';
 
 const q = new URLSearchParams(location.search), $ = i => document.getElementById(i);
@@ -78,14 +78,14 @@ function far(v) { let [x, y, z] = v.t; if (look === 'top') y = top.floor; const 
 
 /* ---------- العالم: محفوظ على الجهاز، وبتقعد في أي كرسي ---------- */
 let paused = true, stormK = 0, mode = 'menu', saveT = 0, tk = 0, hl = [], endT = 0;
-const KEY = 'khufu4', load = () => { try { return X.unpack(localStorage.getItem(KEY)); } catch { return null; } }, save = () => { try { if (S.w) localStorage.setItem(KEY, X.pack(S.w)); } catch { /* المتصفح مانع الحفظ */ } };
-const C = { cam, scene, crowd, ids, H, top, say: (t, k) => ui.say(t, k), feed: (t, k) => ui.feed(t, k), good: () => {}, shake: v => shake = Math.max(shake, v),
+const KEY = 'khufu5', load = () => { try { return X.unpack(localStorage.getItem(KEY)); } catch { return null; } }, save = () => { try { if (S.w) localStorage.setItem(KEY, X.pack(S.w)); } catch { /* المتصفح مانع الحفظ */ } };
+const C = { cam, scene, crowd, ids, H, top, say: (t, k) => ui.say(t, k), feed: (t, k) => ui.feed(t, k), good: () => {}, shake: v => shake = Math.max(shake, v), now: () => time.value, foam(p, v) { sparks.push({ p, v, t: 0, s: rr(.1, .24), l: rr(.6, 1), g: 8, c: rnd() < .5 ? '#f4fbf6' : '#cdeee8' }); },
   boom(p, k = 1) { shake = Math.max(shake, .16 * k); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; bits.push({ p: [p[0] + Math.cos(a) * 1.5, p[1] - .6, p[2] + Math.sin(a) * 1.5], v: [Math.cos(a) * 2.6, .8, Math.sin(a) * 2.6], t: 0, s: rr(.16, .36) * (.5 + k * .5), l: 1.2, g: 0 }); } },
   puff(p) { bits.push({ p: [...p], v: [rr(-.4, .4), 1.1, rr(-.4, .4)], t: 0, s: rr(.14, .3), l: .9, g: 0 }); },
   spark(p, c, n = 16) { for (let i = 0; i < n; i++) { const a = rr(0, 6.28), v = rr(2, 5); sparks.push({ p: [...p], v: [Math.cos(a) * v, rr(4, 9), Math.sin(a) * v], t: 0, s: rr(.09, .2), l: rr(1, 1.5), g: 18, c: i % 3 ? c : '#ffd27a' }); } } };
 function stand(k, x, y, z, ry, pose, dt, t) { const r = H[k]; r.root.visible = true; r.root.position.set(x, y, z); r.root.rotation.y = ry; act(r, k, dt, { v: 0, t, m: pose }); }
 // ذرات: تراب وشرر
-const bits = [], sparks = [], BN = 70, SN = 90, bm = new THREE.InstancedMesh(puff.geometry, puff.material, BN), sm = new THREE.InstancedMesh(paint(new THREE.OctahedronGeometry(1, 0), '#ffffff', 0), new THREE.MeshBasicMaterial({ vertexColors: true }), SN); for (const [m, n] of [[bm, BN], [sm, SN]]) { m.frustumCulled = false; m.count = 0; for (let i = 0; i < n; i++) m.setColorAt(i, col('#f2c795')); scene.add(m); }
+const bits = [], sparks = [], BN = 70, SN = 130, bm = new THREE.InstancedMesh(puff.geometry, puff.material, BN), sm = new THREE.InstancedMesh(paint(new THREE.OctahedronGeometry(1, 0), '#ffffff', 0), new THREE.MeshBasicMaterial({ vertexColors: true }), SN); for (const [m, n] of [[bm, BN], [sm, SN]]) { m.frustumCulled = false; m.count = 0; for (let i = 0; i < n; i++) m.setColorAt(i, col('#f2c795')); scene.add(m); }
 function particles(dt) { for (const [l, m, n] of [[bits, bm, BN], [sparks, sm, SN]]) { if (l.length > n) l.splice(0, l.length - n); let k = 0; for (let i = l.length - 1; i >= 0; i--) { const b = l[i]; b.t += dt / b.l; if (b.t >= 1) { l.splice(i, 1); continue; } b.v[1] -= b.g * dt; for (let a = 0; a < 3; a++) b.p[a] += b.v[a] * dt * (b.g ? 1 : 1 - b.t); m.setMatrixAt(k, _m.compose(A.set(...b.p), _q.setFromAxisAngle(U, b.t * 9), D.setScalar(b.s * (b.g ? 1 - b.t : Math.sin(Math.min(1, b.t + .15) * Math.PI) * 1.5 + .001)))); if (b.c) m.setColorAt(k, col(b.c)); k++; } m.count = k; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } }
 const fogA = new THREE.Color(FOG.color), fogB = new THREE.Color('#c07d45');
 function storming(dt) { const w = mode === 'play' && !S.w?.done ? S.storm || 0 : 0; stormK += (w - stormK) * Math.min(1, dt * .9); const k = stormK < .005 ? 0 : stormK; scene.fog.density = lerp(FOG.density, .03, k * k); scene.fog.color.lerpColors(fogA, fogB, k); sun.intensity = lerp(4.9, 3.2, k); world.sky.material.uniforms.storm.value = k * .8; if (k > .2) for (let i = 0; i < 2; i++) if (rnd() < k * .6) bits.push({ p: [S.P.x + rr(-14, 14) - 8, S.P.y + rr(0, 7), S.P.z + rr(-10, 10)], v: [rr(16, 26), 0, rr(-2, 2)], t: 0, s: rr(.06, .16), l: 1.1, g: 0 }); }
@@ -94,10 +94,10 @@ const S = new Game(C);
 function menu() { if (mode === 'play') save(); mode = 'menu'; paused = true; look = 'site'; S.w = null; S.fix.visible = false; for (const n in H) H[n].root.visible = true; const w = load(); top.set(w ? Math.min(w.c, X.GOAL) : 0); touchUI(); ui.menu(w); }
 function begin(role, fresh) { const w = S.w || (!fresh && load()) || X.fresh(); if (w.done) return begin2(X.fresh(), role); if (!S.w) begin2(w, role); else sit(role); }
 function begin2(w, role) { S.open(w); sit(role); }
-function sit(role) { S.sit(role); mode = 'play'; look = 'play'; ui.role(role); ui.card(role, info(S), tasks(S)); paused = true; S.camera(cam, 1, cam.aspect, 1); touchUI(); save(); }
+function sit(role) { S.sit(role); mode = 'play'; look = 'play'; ui.role(role); ui.card(role, S, { info: info(S), g: guide(S) }); paused = true; S.camera(cam, 1, cam.aspect, 1); touchUI(); save(); }
 function finale(dt) { endT += dt; look = 'top'; if (top.rows.length < 12 && endT > top.rows.length * .55 - 2) { top.grow(top.rows.length); shake = .2; } if (endT > 7 && !cap3.visible) { cap3.visible = true; cap3.position.y = top.floor; C.spark([0, top.floor + 3, 0], '#ffd27a', 60); ui.say('أفق خوفو كمل!', 'good'); } if (endT > 10.5 && !paused) { paused = true; touchUI(); ui.won(S.w); try { localStorage.removeItem(KEY); } catch { /* عادي */ } } }
 const cap3 = new THREE.Mesh(hull([[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [0, 1.27, 0]], '#ffd15c', .02), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .5, emissive: '#b8791a', emissiveIntensity: .5, flatShading: true })); cap3.scale.setScalar(4.2); cap3.visible = false; scene.add(cap3);
-const touchUI = () => document.body.classList.toggle('live', mode === 'play' && !paused);
+let lostUp = false; const touchUI = () => document.body.classList.toggle('live', mode === 'play' && !paused);
 
 /* ---------- ماوس وكيبورد ولمس ---------- */
 const cv = $('c'), joy = { x: 0, z: 0, id: null }, eye = { id: null }, keys = {}, live = () => mode === 'play' && !paused; let runOn = false, mouse = null, camT = 0, down = null; const spin = (dx, dy, k) => { S.yaw -= dx * k; S.pitch = clamp(S.pitch + dy * k * .7, S.aim ? -.25 : .04, .62); camT = 1.4; S.touchCam = S.t + 1.2; };
@@ -109,12 +109,12 @@ cv.addEventListener('pointermove', e => {
 });
 const lift = e => { if (e.pointerType === 'mouse') { if (down && live() && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 12) down.b === 2 ? S.alt() : S.click(e.clientX, e.clientY); down = null; return; } const tp = e.pointerId === joy.id ? joy : e.pointerId === eye.id ? eye : null; if (tp && e.type === 'pointerup' && live() && performance.now() - tp.t0 < 320 && Math.hypot(e.clientX - tp.x0, e.clientY - tp.y0) < 14) S.click(e.clientX, e.clientY, 1); if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.z = 0; const j = $('joy'); j.classList.remove('on'); j.style.left = j.style.top = ''; j.firstChild.style.transform = ''; } if (e.pointerId === eye.id) eye.id = null; };
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift); cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouse = S.ptr = null; }); cv.addEventListener('wheel', e => { e.preventDefault(); const t = performance.now(); if (live() && t - (S.wh || 0) > 260) { S.wh = t; S.turn(); } }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code, was = keys[c]; keys[c] = 1; if (/Arrow/.test(c) || (/Space/.test(c) && !e.target.closest?.('button')) || (mode === 'play' && !paused && /Space|Tab/.test(c))) e.preventDefault(); if (was || mode !== 'play') return; if (/Escape|Tab|KeyP/.test(c)) return pause(); if (/^Digit[1-4]$/.test(c) && live()) return sit(X.SEATS[c[5] - 1]); if (!live()) return; if (/KeyE|Space|Enter/.test(c)) S.press(); if (/KeyQ|KeyR/.test(c)) S.alt(); });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code, was = keys[c]; keys[c] = 1; if (/Arrow/.test(c) || (/Space/.test(c) && !e.target.closest?.('button')) || (mode === 'play' && !paused && /Space|Tab/.test(c))) e.preventDefault(); if (was || mode !== 'play') return; if (/Escape|Tab|KeyP|KeyH/.test(c)) return pause(); if (/^Digit[1-4]$/.test(c) && live()) return sit(X.SEATS[c[5] - 1]); if (!live()) return; if (/KeyE|Space|Enter/.test(c)) S.press(); if (/KeyQ|KeyR/.test(c)) S.alt(); });
 addEventListener('pointerdown', () => window.focus()); // جوه فريم: الكيبورد يفضل للعبة
 addEventListener('keyup', e => keys[e.code] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
-function pause() { if (mode !== 'play' || S.w?.done) return; paused = !paused; joy.x = joy.z = 0; if (paused) ui.card(S.role, info(S), tasks(S)); else ui.close(); touchUI(); }
+function pause() { if (mode !== 'play' || S.w?.done || S.w?.lost) return; paused = !paused; joy.x = joy.z = 0; if (paused) ui.card(S.role, S, { info: info(S), g: guide(S) }); else ui.close(); touchUI(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && live()) pause(); });
-document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.blur(); const [a, v] = (b.dataset.do || '').split(':'); ({ role: () => { cap3.visible = false; endT = 0; begin(v); }, fresh: () => { try { localStorage.removeItem(KEY); } catch { /* عادي */ } S.w = null; cap3.visible = false; endT = 0; menu(); }, go: () => { paused = false; ui.close(); }, menu: () => { if (S.w?.done) S.w = null, cap3.visible = false, endT = 0; mode = S.w ? mode : 'menu'; menu(); }, free: () => { S.unstick(); S.camera(cam, 1, cam.aspect, 1); paused = false; ui.close(); }, pause })[a]?.(); touchUI(); });
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.blur(); const [a, v] = (b.dataset.do || '').split(':'); ({ role: () => { cap3.visible = false; endT = 0; begin(v); }, fresh: () => { try { localStorage.removeItem(KEY); } catch { /* عادي */ } S.w = null; cap3.visible = false; endT = 0; menu(); }, retry: () => { const w = S.w; X.DO.retry(w); S.open(w); sit(S.role); paused = false; ui.close(); lostUp = false; }, go: () => { paused = false; ui.close(); }, menu: () => { if (S.w?.done) S.w = null, cap3.visible = false, endT = 0; mode = S.w ? mode : 'menu'; menu(); }, free: () => { S.unstick(); S.camera(cam, 1, cam.aspect, 1); paused = false; ui.close(); }, pause })[a]?.(); touchUI(); });
 $('run').addEventListener('pointerdown', e => { e.preventDefault(); runOn = !runOn; $('run').setAttribute('aria-pressed', runOn); });
 for (const [id, f] of [['act', () => S.press()], ['alt', () => S.alt()]]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); if (live()) f(); });
 
@@ -127,7 +127,7 @@ function update(dt) {
       camT -= dt; if (mouse && !down) { const w = innerWidth; if (mouse.x > w * .95) S.yaw -= dt * 1.7; else if (mouse.x < w * .05) S.yaw += dt * 1.7; } { const a = Math.atan2(Math.sin(S.P.r - S.yaw), Math.cos(S.P.r - S.yaw)), g = !S.drive && camT < 0 ? clamp(a * 1.1, -1.5, 1.5) * clamp((2.4 - Math.abs(a)) / .7, 0, 1) * clamp((S.P.v - 2) / 4, 0, 1) : 0; S.yv = (S.yv || 0) + (g - (S.yv || 0)) * (1 - Math.exp(-dt * 5)); S.yaw += S.yv * dt; }
       saveT += dt; if (saveT > 6) { saveT = 0; save(); } }
     else S.step(0, { x: 0, z: 0 });
-  } if (S.w?.done && mode === 'play') finale(dt);
+  } if (S.w?.done && mode === 'play') finale(dt); if (S.w?.lost > 1.6 && mode === 'play' && !lostUp) { lostUp = true; paused = true; touchUI(); ui.lost(S.w); save(); } if (!S.w?.lost) lostUp = false;
   world.ghost.visible = !busy;
   // زلاجات الخلفية
   const show = mode === 'menu'; rope.visible = show; sleds.forEach((s, si) => {
@@ -148,19 +148,19 @@ function update(dt) {
     puff.setMatrixAt(p.k, _m.compose(A.set(x, y, z), _q.setFromAxisAngle(U, p.k + p.t * 2), D.setScalar(Math.max(.0001, sc)))); }); puff.instanceMatrix.needsUpdate = true; }
   birds.forEach(b => { const a = t * .05 + .9 + b.a, r = 92 + b.h * Math.floor(b.i / 2) * 1.7; b.m.position.set(Math.cos(a) * r, 58 + Math.sin(t + b.i) * .7, 60 + Math.sin(a) * r); b.m.rotation.y = -a; b.m.scale.y = 6 * Math.sin(t * 6 + b.i); });
 
-  S.stick = joy.id !== null; if (busy) S.camera(cam, dt, cam.aspect, dt ? 0 : 1); else far(V0[look]); if (shake > 0) { cam.position.y += Math.sin(t * 71) * shake * .2; cam.position.x += Math.sin(t * 57) * shake * .15; shake = Math.max(0, shake - dt * .9); } cam.updateMatrixWorld(); world.sky.position.copy(cam.position);
+  S.stick = joy.id !== null; if (busy) S.camera(cam, dt, cam.aspect, dt ? 0 : 1); else far(V0[look]); if (shake > 0) { cam.position.y += Math.sin(t * 71) * shake * .2; cam.position.x += Math.sin(t * 57) * shake * .15; shake = Math.max(0, shake - dt * .9); } { const b = busy && S.w && S.drive ? S.w.boats[X.pilot(S.w, S.me)] : null, v = b ? Math.abs(b.v) : 0; blur += ((v > 9 ? Math.min(1, (v - 9) / 16) : 0) - blur) * Math.min(1, dt * 4); } cam.updateMatrixWorld(); world.sky.position.copy(cam.position);
   const big = !busy, R = big ? 190 : 34, P = S.P, fx = Math.sin(S.yaw) * 14, fz = Math.cos(S.yaw) * 14; sun.target.position.set(big ? 0 : Math.round(P.x + fx), big ? 10 : P.y, big ? 70 : Math.round(P.z + fz)); sun.position.copy(sun.target.position).addScaledVector(SUN, 330); const sc = sun.shadow.camera; if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 20; sc.far = 700; sc.updateProjectionMatrix(); sun.shadow.normalBias = big ? .25 : .025; }
-  if (mode === 'play') { $('run').hidden = !!S.drive; if ((tk -= dt) < 0 && S.w) { tk = .3; hl = hints(S); ui.side(tasks(S), info(S), paper(S), S.pop && S.t - S.pop < 4); } ui.tick(S, live() && busy, scr, busy ? hl : [], busy ? tags(S) : []); }
+  if (mode === 'play') { { const l = S.drive ? 'جدّفوا أسرع' : 'اجري', r = $('run'); if (r._l !== l) { r._l = l; r.innerHTML = '<kbd>Shift</kbd>' + l; } } if ((tk -= dt) < 0 && S.w) { tk = .3; hl = hints(S); ui.side(tasks(S), info(S), paper(S), S.pop && S.t - S.pop < 4, guide(S).steps[guide(S).now]?.t); ui.king(king(S)); } if (S.w) { const i = X.pilot(S.w, S.me); ui.boat(S, busy && i >= 0 ? S.w.boats[i] : null, S.w); } ui.tick(S, live() && busy, scr, busy ? hl : [], busy ? tags(S) : []); }
 }
-let bot = null;
+let bot = null, blur = 0;
 
 /* ---------- الصورة النهائية ---------- */
 const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: tier > 1 ? 4 : 2 }), comp = new EffectComposer(renderer, rt);
 comp.addPass(new RenderPass(scene, cam));
 let ao; if (tier === 3) { ao = new GTAOPass(scene, cam, 2, 2); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.4, thickness: 1.2, scale: 1.25, samples: 12, distanceFallOff: 1, screenSpaceRadius: false }); ao.blendIntensity = .9; comp.addPass(ao); }
 const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), .18, .7, 1.0); bloom.enabled = tier > 1; comp.addPass(bloom); comp.addPass(new OutputPass());
-comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;varying vec2 u;void main(){vec3 c=texture2D(tDiffuse,u).rgb;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.97);c+=vec3(.030,.012,-.004)*(1.-smoothstep(0.,.45,l));c+=vec3(.020,.008,-.018)*smoothstep(.5,1.,l);c=mix(c,c*c*(3.-2.*c),.22);vec2 d=u-.5;c*=1.-dot(d,d)*.36;gl_FragColor=vec4(c,1.);}` }));
+const last2 = new ShaderPass({ uniforms: { tDiffuse: { value: null }, mb: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float mb;varying vec2 u;void main(){vec3 c=texture2D(tDiffuse,u).rgb;if(mb>.01){vec2 e=u-vec2(.5,.52);float r=smoothstep(.16,.62,length(e*vec2(1.,.8)))*mb*.13;if(r>.001){float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;for(int i=1;i<7;i++)c+=texture2D(tDiffuse,u-e*r*(float(i)+j)/6.).rgb;c/=7.;}}float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.97);c+=vec3(.030,.012,-.004)*(1.-smoothstep(0.,.45,l));c+=vec3(.020,.008,-.018)*smoothstep(.5,1.,l);c=mix(c,c*c*(3.-2.*c),.22);vec2 d=u-.5;c*=1.-dot(d,d)*.36;gl_FragColor=vec4(c,1.);}` }); comp.addPass(last2);
 function setTier(n) {
   tier = clamp(n, 0, 3); const Q = TIER[tier]; dpr = Math.min(devicePixelRatio || 1, Q.dpr); if (ao) ao.enabled = tier === 3; bloom.enabled = tier > 1;
   if (sun.shadow.mapSize.x !== Q.sh) { sun.shadow.mapSize.setScalar(Q.sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
@@ -173,7 +173,7 @@ for (let i = 0, n = (+q.get('t') || 1) * 30; i < n; i++) update(1 / 30);
 if (q.has('hud')) document.body.classList.add('clean');
 $('load').remove();
 let last = performance.now(), n0 = 0, tm = 0, warm = 0, fc = 0;
-function draw() { const e = TIER[tier].each; if (e > 1 && fc++ % e === 0) renderer.shadowMap.needsUpdate = true; comp.render(); }
+function draw() { last2.uniforms.mb.value = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : blur; const e = TIER[tier].each; if (e > 1 && fc++ % e === 0) renderer.shadowMap.needsUpdate = true; comp.render(); }
 function frame(n) {
   requestAnimationFrame(frame); const raw = n - last, dt = Math.min(.05, raw / 1000); last = n; if (document.hidden) return; try { update(Math.max(0, dt)); } catch (e) { if (!window.__err) console.error(window.__err = e); } draw();
   // لو الجهاز بطيء ننزل درجة جودة بعد ثانية ونص قياس
@@ -183,4 +183,4 @@ function frame(n) {
 setTier(tier);
 // قياس: __g.bench(20) بيرجع ملّي ثانية للفريم على الجودة الحالية
 function bench(n = 20) { const g = renderer.getContext(), b = new Uint8Array(4), one = f => { const t = performance.now(); for (let i = 0; i < n; i++) f(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); return +((performance.now() - t) / n).toFixed(1); }; renderer.info.autoReset = false; renderer.info.reset(); update(.016); draw(); const tris = renderer.info.render.triangles, calls = renderer.info.render.calls; renderer.info.autoReset = true; return { tier, dpr, gpu, tris, calls, cpu: one(() => update(.016)), all: one(() => { update(.016); draw(); }) }; }
-window.__g = { S, X, C, hints, begin2, sit, menu, get paused() { return paused; }, set paused(v) { paused = v; }, set bot(f) { bot = f; }, begin, joy, keys, scr, update, draw, cam, bench, setTier }; requestAnimationFrame(frame);
+window.__g = { get blur() { return blur; }, S, X, C, hints, begin2, sit, menu, get paused() { return paused; }, set paused(v) { paused = v; }, set bot(f) { bot = f; }, begin, joy, keys, scr, update, draw, cam, bench, setTier }; requestAnimationFrame(frame);
