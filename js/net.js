@@ -1,7 +1,7 @@
 // لعب أونلاين لاتنين: لينك مباشر بين الجهازين (WebRTC). صاحب الأوضة بيشغّل العالم، والضيف بيبعت حركته وأوامره
 import * as X from './sim.js';
 import { HUB, Relay, Via } from './relay.js';
-const PV = 3, HOME = location.origin + location.pathname, F = Number.isFinite, hyp = Math.hypot, SRC = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'], SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
+const PV = 4, HOME = location.origin + location.pathname, F = Number.isFinite, hyp = Math.hypot, SRC = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'], SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
 const lib = async () => { if (window.Peer) return; for (const src of SRC) { const ok = await new Promise(r => { const s = document.createElement('script'); s.src = src; s.integrity = SRI; s.crossOrigin = 'anonymous'; s.onload = () => r(1); s.onerror = () => r(0); document.head.append(s); }); if (ok && window.Peer) return; } throw new Error('lib'); };
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), v => 'abcdefghjkmnpqrstuvwxyz23456789'[v % 31]).join('');
 const J = v => JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 1000) / 1000 : x), SKIP = new Set(['ai', 'snap', 'want', 'job', 'wt2', 'hg', 'ok', 'rej', 'bt']), LIST = new Set(['crews', 'boats', 'sleds', 'seats']);
