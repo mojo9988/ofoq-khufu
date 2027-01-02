@@ -6,9 +6,12 @@ import { PAL } from './people.js';
 export const CAST = [-17, 214]; // مكان وقفة الشخصيات
 export const SOLID = []; // حاجات الشخصيات ماتعدّيش منها: دايرة {x,z,r} أو صندوق {x,z,hx,hz,ry,h}
 export const RIVER0 = 152, RIVER1 = 262, WATER = -1.5;
-export const B = 150, H = 95, CH = 2.4, COURSES = 26, TOP = CH * COURSES;
+export const B = 150, H = 95, CH = 2.4, COURSES = 39, TOP = CH * COURSES;
 export const half = h => B / 2 * (1 - h / H);
-export const FOOT = 185, HEAD = 51, RISE = 36, RW = 19;
+// هضبة البنا: الهرم الصغير بيبدأ من أرضها، وBIG هرم الأجداد اللي في الخلفية
+export const FOOT = 185, HEAD = 30, RISE = 9, RW = 19, SITE = 21, BIG = [-165, -250];
+// القواعد الأربعة: حوالي ٥٠ و٣٠ و٢٠ و١٠ حجر، والهريم فوقيهم
+export const BS = [9.2, 6.9, 5.4, 3.9], BH = 1.7, CAPB = 2.3, CAPH = 3.2;
 export const rampY = z => RISE * clamp((FOOT - z) / (FOOT - HEAD), 0, 1);
 
 export function groundY(x, z) {
@@ -20,7 +23,8 @@ export function groundY(x, z) {
   if (x > RIVER0 - 60) y *= ss(RIVER0 - 4, RIVER0 - 60, x) ;
   const e = Math.min(x - (RIVER0 - 7), RIVER1 + 7 - x); if (e > 0) y -= 5 * ss(0, 13, e);
   if (x > RIVER1 + 7) y = .4 + noise(x * .03, z * .03) * 1.2 + ss(420, 700, x) * 60 * (.4 + noise(x * .01, z * .008));
-  return y;
+  const k = 1 - ss(0, 36, Math.hypot(Math.max(0, Math.abs(x) - SITE - 4), Math.max(0, Math.abs(z) - SITE - 4)));
+  return k > 0 ? y * (1 - k) + (RISE - .05) * k : y;
 }
 export const surfaceY = (x, z) => (Math.abs(x) < RW / 2 && z < FOOT && z > HEAD - 6) ? rampY(z) : groundY(x, z);
 
@@ -111,7 +115,8 @@ function nile(scene) {
 
 /* ---------- الهرم ---------- */
 const cased = (c, s, u) => c < (s === 0 ? 4 + 7 * ss(.30, .95, u) + 1.6 * noise(u * 14, 1) : s === 3 ? 9 + 2 * noise(u * 9, 4) : 6 + 3 * noise(u * 9, s));
-function pyramid(scene) {
+function pyramid(scene0) {
+  const scene = new THREE.Group(); scene.position.set(BIG[0], groundY(...BIG) - 1, BIG[1]); scene0.add(scene);
   const stones = [0, 1, 2, 3].map(() => []), casing = [], tones = ['#e9bd84', '#dfae74', '#f2cb95', '#d49c62', '#ebc490', '#e3b27c'];
   for (let c = 0; c < COURSES; c++) {
     const y = c * CH, h = half(y + CH * .5), casR = half(y);
@@ -119,7 +124,6 @@ function pyramid(scene) {
       const a = s * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a), put = (u, v) => [u * cs + v * sn, y + CH / 2, -u * sn + v * cs];
       let u = -h; while (u < h - .4) {
         const w = Math.min(rr(2.5, 4.3), h - u), mid = u + w / 2, k = mid / h * .5 + .5;
-        if (s === 0 && Math.abs(mid) < RW / 2 + .5 && y > RISE - CH * 1.5 && y < RISE + 5) { u += w; continue; }
         {
           if (cased(c, s, k)) casing.push({ p: put(mid, casR - 1.6), r: [0, a, 0], s: [w * 1.004, 1.012, 1], c: ['#f6ecda', '#f2e6d2', '#f8efdf', '#eee0c9'][Math.floor(rnd() * 4)] });
           else stones[Math.floor(rnd() * 4)].push({ p: put(mid, h - 1.5 + rr(-.22, .16)), r: [0, a + rr(-.02, .02), 0], s: [w * .985, CH * .99, 3.2], c: tones[Math.floor(rnd() * 6)] });
@@ -133,13 +137,12 @@ function pyramid(scene) {
   scene.add(inst(hull([[-.5, -hh, 1.6], [.5, -hh, 1.6], [-.5, hh, 1.6 - sl], [.5, hh, 1.6 - sl], [-.5, -hh, -1.6], [.5, -hh, -1.6], [-.5, hh, -1.6], [.5, hh, -1.6]], '#ffffff', .012), MAT.flat, casing));
   const core = []; for (let c = 0; c < COURSES; c++) { const s = 2 * half(c * CH + CH) - 3.2; core.push(box(s, CH, s, '#cf9c66').translate(0, c * CH + CH / 2, 0)); }
   const m = new THREE.Mesh(merge(core), MAT.flat); m.castShadow = m.receiveShadow = true; scene.add(m);
-  // بلوكات سايبة فوق
-  const l = []; for (let i = 0; i < 0; i++) { const q = half(TOP) - 3; l.push({ p: [rr(-q, q), TOP + .9, rr(-q, -4)], r: [0, rr(-.4, .4), 0], s: [rr(2, 3.2), 1.8, 2.2], c: tones[i % 6] }); }
-  // الهرم المرسوم بالدهبي
-  const gm = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc65a').multiplyScalar(1.5), transparent: true, opacity: .8 }), e = [], q = half(TOP), rodg = (a, b) => e.push(rod(a, b, .16, .16, '#fff', 5));
-  for (const [x, z] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) rodg([x * q, TOP, z * q], [0, H, 0]);
-  for (let k = 1; k < 5; k++) { const y = lerp(TOP, H, k / 5), r = half(y); rodg([-r, y, -r], [r, y, -r]); rodg([r, y, -r], [r, y, r]); rodg([r, y, r], [-r, y, r]); rodg([-r, y, r], [-r, y, -r]); }
-  const ghost = new THREE.Mesh(merge(e), gm); scene.add(ghost); return ghost;
+  // الهرم الصغير في المنيو: حدوده بالدهبي، وأول قاعدة مبنية
+  const gm = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc65a').multiplyScalar(1.5), transparent: true, opacity: .8 }), e = [], rodg = (a, b) => e.push(rod(a, b, .07, .07, '#fff', 4)), n = BS.length, top = RISE + n * BH, l = [];
+  BS.forEach((r, i) => { for (const y of [RISE + i * BH, RISE + (i + 1) * BH]) { rodg([-r, y, -r], [r, y, -r]); rodg([r, y, -r], [r, y, r]); rodg([r, y, r], [-r, y, r]); rodg([-r, y, r], [-r, y, -r]); } for (const [x, z] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) rodg([x * r, RISE + i * BH, z * r], [x * r, RISE + (i + 1) * BH, z * r]); });
+  for (const [x, z] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) rodg([x * CAPB, top, z * CAPB], [0, top + CAPH, 0]);
+  BS.slice(0, 2).forEach((r, i) => { for (let z = -r; z < r - .5; z += 1.92) { let x = -r; while (x < r - .5) { const w = Math.min(rr(2.2, 3.1), r - x); if (!i || z < 0 || x < -2) l.push({ p: [x + w / 2, RISE + (i + .5) * BH, z + .96], r: [0, rr(-.02, .02), 0], s: [w * .98, BH * .99, 1.88], c: tones[Math.floor(rnd() * 6)] }); x += w; } } });
+  const ghost = new THREE.Group(); ghost.add(new THREE.Mesh(merge(e), gm), inst(block(1, 1, 1, .055, '#ffffff', .05, .05), MAT.flat, l)); scene0.add(ghost); return ghost;
 }
 
 /* ---------- المنحدر ---------- */
@@ -164,11 +167,6 @@ function ramps(scene) {
   scene.add(inst(box(1, 1, 1, '#ffffff', .12), MAT.flat, logs, { cast: false }));
   for (let d = 4; d < PATH - 1; d += 2.2) { pathAt(d, -4.1, pt); wet.push({ p: [pt.x, pt.y - .035, pt.z], r: [-pt.pitch, pt.ry, 0], s: [3.0, .05, 2.26] }); }
   const wm = MAT.flat.clone(); wm.roughness = .32; MAT.track = wm; scene.add(inst(box(1, 1, 1, '#8b5b3a'), wm, wet, { cast: false }));
-  // منحدر ملفوف على وش الهرم
-  const wrap = [], N = 12; const f = u => { const x = lerp(-RW / 2 + 2, -36, u), y = lerp(RISE, 48.5, u); return [x, y, half(y)]; };
-  for (let i = 0; i < N; i++) { const a = f(i / N), b = f((i + 1) / N), q = p => [[p[0], p[1], p[2] - 1], [p[0], p[1], p[2] + 4.6], [p[0], p[1] - 8, p[2] + 6.6], [p[0], p[1] - 9, p[2] + 1]]; wrap.push(hull([...q(a), ...q(b)], i % 2 ? '#b08a69' : '#a98362', .05)); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + .35, (a[2] + b[2]) / 2 + 4.3]; wrap.push(at(block(2.3, .8, .6, .1, '#d8b48f'), m[0], m[1], m[2], 0, .1, -.42)); }
-  wrap.push(block(RW + 3, 9, 12, .4, '#ad8766').translate(0, RISE - 4.55, HEAD - 3));
-  scene.add(Object.assign(new THREE.Mesh(merge(wrap), MAT.flat), { castShadow: true, receiveShadow: true }));
 }
 
 /* ---------- نخل وزرع ---------- */
@@ -187,11 +185,11 @@ function palmGeo() {
 }
 function plants(scene, lo) {
   const pal = [], reed = [], bush = [], n = lo ? 100 : 190;
-  for (let i = 0; i < n; i++) { const e = i % 3 === 0, x = e ? RIVER1 + rr(10, 120) : RIVER0 - 10 - Math.pow(rnd(), 1.6) * 38, z = rr(-520, 520) * (i % 2 ? .55 : 1) + 60; if (!e && Math.abs(z - 208) < 32 || e && [96, -30, 440, 335, -150, -270].some(q => Math.abs(z - q) < 17) && x < 292) continue; pal.push({ p: [x, groundY(x, z) - .1, z], r: [rr(-.08, .08), rr(0, 6.3), rr(-.08, .08)], s: rr(.8, 1.35) }); }
+  for (let i = 0; i < n; i++) { const e = i % 3 === 0, x = e ? RIVER1 + rr(10, 120) : RIVER0 - 10 - Math.pow(rnd(), 1.6) * 38, z = rr(-520, 520) * (i % 2 ? .55 : 1) + 60; if (!e && Math.abs(z - 208) < 32 || e && [110, 15, -110, -270, 290, 345].some(q => Math.abs(z - q) < 17) && x < 292) continue; pal.push({ p: [x, groundY(x, z) - .1, z], r: [rr(-.08, .08), rr(0, 6.3), rr(-.08, .08)], s: rr(.8, 1.35) }); }
   [[-24, 226], [-30, 221], [-27, 233], [34, 172], [39, 178], [31, 166], [-19, 238], [66, 236], [72, 241], [60, 243], [-88, 150], [-94, 156], [-70, 190]].forEach(([x, z]) => pal.push({ p: [x, groundY(x, z) - .1, z], r: [rr(-.1, .1), rr(0, 6), 0], s: rr(.85, 1.2) }));
   scene.add(inst(palmGeo(), MAT.leaf, pal)); for (const p of pal) if (p.p[0] < RIVER0) SOLID.push({ x: p.p[0], z: p.p[2], r: .45 });
   const bl = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .28; bl.push([[Math.cos(a) * r - .05, 0, Math.sin(a) * r], [Math.cos(a) * r + .05, 0, Math.sin(a) * r], [Math.cos(a) * r * 2.4, rr(1.3, 2.3), Math.sin(a) * r * 2.4]]); }
-  for (let i = 0; i < 1100; i++) { const w = i % 3 ? RIVER0 - rr(-3, 6) : RIVER1 + rr(-3, 6), z = rr(-360, 420); if (i % 3 && z > 176 && z < 236) continue; reed.push({ p: [w, Math.max(WATER - .2, groundY(w, z) - .1), z], r: [0, rr(0, 6), 0], s: rr(.7, 1.5), c: ['#7fa83d', '#5b9440', '#a8b04a'][i % 3] }); }
+  for (let i = 0; i < 1100; i++) { const w = i % 3 ? RIVER0 - rr(-3, 6) : RIVER1 + rr(-3, 6), z = rr(-360, 420); if (i % 3 && z > 176 && z < 236 || !(i % 3) && [110, 15, -110, -270, 290, 345].some(q => Math.abs(z - q) < 16)) continue; reed.push({ p: [w, Math.max(WATER - .2, groundY(w, z) - .1), z], r: [0, rr(0, 6), 0], s: rr(.7, 1.5), c: ['#7fa83d', '#5b9440', '#a8b04a'][i % 3] }); }
   scene.add(inst(tris(bl, '#ffffff', .15), MAT.leaf, reed, { cast: false }));
   for (let i = 0; i < 260; i++) { const x = rr(-190, 140), z = rr(60, 330); if (Math.abs(x) < 15 || Math.abs(z - 208) < 14 && x > -14 || Math.hypot(x - CAST[0], z - CAST[1]) < 14) continue; bush.push({ p: [x, groundY(x, z) + .02, z], r: [0, rr(0, 6), 0], s: rr(.15, .85), c: ['#d9a26c', '#c98f5c', '#e8bb85', '#b98457'][i % 4] }); }
   scene.add(inst(hull([[-.8, -.2, -.5], [.7, -.2, -.6], [.9, -.2, .4], [-.6, -.2, .7], [-.5, .5, -.2], [.4, .62, -.1], [.3, .4, .4], [-.2, .45, .4]], '#ffffff', .06), MAT.flat, bush));
@@ -257,9 +255,6 @@ function yard(scene) {
   props.push(at(block(3.0, .14, 1.7, .04, '#8a5630'), 0, 1, 0), ...[[-1.2, -.6], [1.2, -.6], [-1.2, .6], [1.2, .6]].map(([x, z]) => rod([x, 0, z], [x, 1, z], .07, .07, '#7a4c2b', 5)), box(2.3, .03, 1.25, '#f4e0ae').translate(0, 1.09, 0), tris([[[-.65, 1.115, .42], [.65, 1.115, .42], [0, 1.115, -.45]]], PAL.lapis), tris([[[-.5, 1.12, .34], [.5, 1.12, .34], [0, 1.12, -.32]]], '#f3b63c'));
   props.slice(-8).forEach(g => at(g, CAST[0], groundY(CAST[0], CAST[1]), CAST[1] - 2.3));
   scene.add(Object.assign(new THREE.Mesh(merge(props), MAT.flat), { castShadow: true, receiveShadow: true }));
-  // روافع خشب فوق المداميك
-  const lev = []; for (let i = 0; i < 9; i++) { const c = 10 + (i * 5) % 14, y = c * CH + CH, s = i % 2 ? 0 : 3, h = half(y) - 1.2, u = lerp(-.7, .75, rnd()) * h; if (s === 0 && Math.abs(u) < 14 || s === 0 && u < 0 && y > 34 && y < 52) continue; const g = merge([rod([-1, 0, .8], [0, 3.4, 0], .13, .1, '#8a5630', 5), rod([1, 0, .8], [0, 3.4, 0], .13, .1, '#8a5630', 5), rod([0, 0, -1], [0, 3.4, 0], .13, .1, '#8a5630', 5), rod([0, 4.6, -3], [0, 2.4, 3], .12, .09, '#a06c41', 5)]); lev.push(at(g, s === 0 ? u : -h, y, s === 0 ? h : u, 0, s === 0 ? 0 : -Math.PI / 2)); }
-  if (lev.length) scene.add(Object.assign(new THREE.Mesh(merge(lev), MAT.flat), { castShadow: true }));
 }
 
 /* ---------- ركن المعبد جنب الورشة ---------- */

@@ -12,7 +12,7 @@ export class Play {
   constructor(C) {
     this.C = C; this.g = new THREE.Group(); C.scene.add(this.g); this.P = { x: 0, z: 0, y: 0, r: 0, v: 0, vx: 0, vz: 0 }; this.yaw = 0; this.pitch = .3; this.men = []; this.w = 0; this.role = 'chief'; this.lost = 0;
     this.land = { y: (x, z) => x > BOX.x0 && x < BOX.x1 && z > BOX.z0 && z < BOX.z1 ? (x > 143 ? .31 : .16) : W.surfaceY(x, z), ok: () => true };
-    this.high = { y: () => C.top.floor, ok: (x, z) => { const h = W.half(C.top.floor) - 1.1; return Math.abs(x) < h && Math.abs(z) < h; } };
+    this.high = { y: () => C.top.floor, ok: (x, z) => { const h = W.SITE - 1.1; return Math.abs(x) < h && Math.abs(z) < h; } };
   }
   /* ---------- بداية ونهاية مهمة ---------- */
   clear() {
